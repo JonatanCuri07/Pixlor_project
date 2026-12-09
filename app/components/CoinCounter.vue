@@ -1,18 +1,24 @@
 <script setup lang="ts">
-const { account } = usePixlorCoins()
+const props = withDefaults(defineProps<{ link?: boolean }>(), { link: true })
+const { account, userId } = usePixlorCoins()
+const canOpenRecharge = computed(() => props.link)
+const NuxtLink = resolveComponent('NuxtLink')
+const route = useRoute()
+const displayedBalance = computed(() => account.value?.balance ?? null)
+const rechargeLink = computed(() => ({ path: '/coins', query: { from: route.path } }))
 const gain = ref(0)
 const animation = ref(0)
 let hideGain: ReturnType<typeof setTimeout>
 
-watch(account, (next, previous) => {
-  if (next?.user_id !== previous?.user_id) {
+watch([userId, displayedBalance], ([owner, next], [previousOwner, previous]) => {
+  if (owner !== previousOwner) {
     gain.value = 0
     clearTimeout(hideGain)
     return
   }
-  if (!next || !previous || next.balance <= previous.balance) return
+  if (next === null || previous === null || next <= previous) return
 
-  gain.value = next.balance - previous.balance
+  gain.value = next - previous
   animation.value++
   clearTimeout(hideGain)
   hideGain = setTimeout(() => { gain.value = 0 }, 1300)
@@ -22,13 +28,14 @@ onBeforeUnmount(() => clearTimeout(hideGain))
 </script>
 
 <template>
-  <div class="coin-counter relative shrink-0">
+  <component :is="canOpenRecharge ? NuxtLink : 'div'" :to="canOpenRecharge ? rechargeLink : undefined" class="coin-counter coin-counter-wrapper relative shrink-0">
+    <span v-if="canOpenRecharge" class="sr-only">Recargar Pixlor Coins. </span>
     <span class="coin-wallet">
       <span class="coin-icon" aria-hidden="true">
         <img src="/images/official/upload/counter.webp" alt="" />
       </span>
       <span class="coin-total" role="status" aria-atomic="true">
-        <template v-if="account">{{ account.balance }}<span class="sr-only"> Pixlor Coins</span></template>
+        <template v-if="displayedBalance !== null">{{ displayedBalance }}<span class="sr-only"> Pixlor Coins</span></template>
         <template v-else><span aria-hidden="true">—</span><span class="sr-only">Saldo de Pixlor Coins no disponible</span></template>
       </span>
     </span>
@@ -36,10 +43,12 @@ onBeforeUnmount(() => clearTimeout(hideGain))
       <span class="coin-icon"><img src="/images/official/upload/counter.webp" alt="" /></span>
       +{{ gain }}
     </span>
-  </div>
+  </component>
 </template>
 
 <style scoped>
+.coin-counter-wrapper { display: block; border-radius: .9rem; }
+.coin-counter-wrapper[href]:hover .coin-wallet { border-color: #8fd7ff; }
 .coin-wallet {
   display: flex;
   align-items: center;

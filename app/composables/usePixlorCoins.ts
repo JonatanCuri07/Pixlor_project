@@ -86,5 +86,5 @@ export function usePixlorCoins() {
     }
   }
 
-  return { account: readonly(account), applyBalance, connect }
+  return { account: readonly(account), userId: readonly(userId), applyBalance, connect }
 }
