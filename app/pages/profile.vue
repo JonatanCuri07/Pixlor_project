@@ -1,5 +1,19 @@
 <script setup lang="ts">
 useHead({ title: 'Mi perfil · Pixlor' })
+const accountEmail = ref('')
+const isAccountLoading = ref(true)
+let unsubscribeFromAuth: (() => void) | undefined
+
+onMounted(() => {
+  const { data: { subscription } } = useSupabase().auth.onAuthStateChange((_event, session) => {
+    accountEmail.value = session?.user.email ?? ''
+    isAccountLoading.value = false
+  })
+  unsubscribeFromAuth = () => subscription.unsubscribe()
+})
+
+onBeforeUnmount(() => unsubscribeFromAuth?.())
+
 const newPassword = ref('')
 const confirmPassword = ref('')
 const passwordError = ref('')
@@ -36,7 +50,9 @@ const confirmDelete = () => {
       <section aria-labelledby="profile-information">
         <h2 id="profile-information" class="mb-3 text-lg font-black">Tu cuenta</h2>
         <p class="mb-1 text-sm font-bold">Correo electrónico</p>
-        <FormField name="profile-email" label="Correo electrónico" model-value="usuario@pixlor.com" readonly />
+        <FormField name="profile-email" label="Correo electrónico" :model-value="accountEmail" readonly />
+        <p v-if="isAccountLoading" class="mt-2 text-sm" role="status">Cargando correo…</p>
+        <p v-else-if="!accountEmail" class="mt-2 text-sm" role="status">Inicia sesión para ver tu correo.</p>
       </section>
       <section class="mt-6 border-t border-orange-200 pt-5" aria-labelledby="change-password-title">
         <h2 id="change-password-title" class="mb-3 text-lg font-black">Cambiar contraseña</h2>
