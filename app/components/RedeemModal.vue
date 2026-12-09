@@ -2,6 +2,12 @@
 import type { Product } from '~/data/products'
 defineProps<{ product: Product | null; stage: 'confirm' | 'success' | null }>()
 const emit = defineEmits<{ confirm: []; close: [] }>()
+
+const { whatsappNumber } = useRuntimeConfig().public
+const whatsappDigits = typeof whatsappNumber === 'string'
+  ? whatsappNumber.trim().replace(/[\s()-]/g, '').replace(/^\+/, '')
+  : ''
+const whatsappUrl = /^[1-9]\d{1,14}$/.test(whatsappDigits) ? `https://wa.me/${whatsappDigits}` : undefined
 </script>
 
 <template>
@@ -16,9 +22,10 @@ const emit = defineEmits<{ confirm: []; close: [] }>()
         <div class="success-copy sr-only">
           <h2 id="success-title">¡LISTO!</h2>
           <p class="success-copy-heading">Tu premio ha sido canjeado.</p>
-          <p>Comunícate con nuestro asistente de Pixlor por WhatsApp para conocer los métodos de recojo y dónde puedes recoger tu premio.</p>
+          <p v-if="whatsappUrl">Comunícate con nuestro asistente de Pixlor por WhatsApp para conocer los métodos de recojo y dónde puedes recoger tu premio.</p>
+          <p v-else>El contacto por WhatsApp aún no está disponible.</p>
         </div>
-        <ArtworkButton asset="success/whatsapp" desktop-asset="success/whatsapp" label="Hablar por WhatsApp" class="success-whatsapp absolute" />
+        <ArtworkButton asset="success/whatsapp" desktop-asset="success/whatsapp" :label="whatsappUrl ? 'Hablar por WhatsApp' : 'WhatsApp no disponible'" :to="whatsappUrl" :disabled="!whatsappUrl" :target="whatsappUrl ? '_blank' : undefined" class="success-whatsapp absolute" />
       </template>
     </template>
     <h2 v-if="stage !== 'success'" id="confirm-title" class="sr-only">¿ESTÁS SEGURO QUE QUIERES CANJEAR ESTE ARTÍCULO?</h2>

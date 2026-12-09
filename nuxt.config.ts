@@ -9,6 +9,7 @@ export default defineNuxtConfig({
     public: {
       supabaseUrl: '',
       supabasePublishableKey: '',
+      whatsappNumber: '51902087348',
     },
   },
 
